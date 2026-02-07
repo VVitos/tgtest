@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Коллекционный подарок</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0e1621;
+      color: rgba(255,255,255,0.92);
+      overflow-x: hidden;
+      padding: 20px;
+      position: relative;
+    }
+
+    /* Фон: 5–6 карточек подарков */
+    .bg-gifts {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-gift-card {
+      position: absolute;
+      width: 100px;
+      height: 130px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(42, 171, 238, 0.35) 0%, rgba(60, 120, 180, 0.25) 50%, rgba(232, 93, 106, 0.2) 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0.75;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .bg-gift-card .bg-gift-name {
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+    .bg-gift-card .bg-gift-id {
+      font-size: 10px;
+      color: rgba(255,255,255,0.6);
+    }
+    .bg-gift-card .bg-gift-stars {
+      font-size: 12px;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+    .bg-gift-card:nth-child(1) { top: 8%; left: 5%; transform: rotate(-12deg); }
+    .bg-gift-card:nth-child(2) { top: 15%; right: 8%; transform: rotate(8deg); }
+    .bg-gift-card:nth-child(3) { bottom: 35%; left: 3%; transform: rotate(6deg); }
+    .bg-gift-card:nth-child(4) { bottom: 25%; right: 5%; transform: rotate(-10deg); }
+    .bg-gift-card:nth-child(5) { top: 50%; left: 50%; margin-left: -50px; transform: rotate(-5deg); opacity: 0.6; }
+    .bg-gift-card:nth-child(6) { bottom: 12%; left: 50%; margin-left: -50px; transform: rotate(7deg); }
+    @media (max-width: 380px) {
+      .bg-gift-card { width: 85px; height: 110px; font-size: 10px; }
+      .bg-gift-card .bg-gift-name { font-size: 10px; }
+      .bg-gift-card .bg-gift-id { font-size: 9px; }
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Модальное окно */
+    .modal-overlay {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    }
+    .modal-header {
+      background: linear-gradient(160deg, #2a7dd4 0%, #1a5a9e 100%);
+      padding: 24px 20px 20px;
+      text-align: center;
+      position: relative;
+    }
+    .modal-header-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.12;
+      background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 2L14 8L20 10L14 12L12 18L10 12L4 10L10 8L12 2Z' fill='white'/%3E%3C/svg%3E");
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      line-height: 1;
+      z-index: 2;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.3); }
+    .modal-gift-placeholder {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+    .modal-gift-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 4px;
+    }
+    .modal-gift-type {
+      font-size: 13px;
+      color: rgba(255,255,255,0.85);
+    }
+    .modal-body {
+      background: linear-gradient(180deg, #1a2d42 0%, #152536 100%);
+      padding: 20px 18px 24px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-top: none;
+    }
+    .modal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px;
+      gap: 12px;
+    }
+    .modal-row:last-of-type { border-bottom: none; }
+    .modal-row-label {
+      color: rgba(255,255,255,0.6);
+      flex-shrink: 0;
+    }
+    .modal-row-value {
+      color: rgba(255,255,255,0.95);
+      text-align: right;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .owner-telegram {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .telegram-icon {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .modal-value-stars {
+      color: #ffc107;
+      letter-spacing: 2px;
+      font-size: 16px;
+    }
+    .modal-value-link {
+      color: #7eb8f0;
+      font-size: 12px;
+      margin-left: 6px;
+      text-decoration: none;
+    }
+    .modal-value-link:hover { text-decoration: underline; }
+    .btn-ok {
+      display: block;
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px 24px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #2a7dd4 0%, #1a5a9e 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ok:hover { opacity: 0.95; }
+  </style>
+</head>
+<body>
+  <div class="bg-gifts" id="bgGifts"></div>
+  <div class="page-wrap">
+    <div class="modal-overlay">
+      <div class="modal-header">
+        <div class="modal-header-pattern"></div>
+        <button type="button" class="modal-close" aria-label="Закрыть">&times;</button>
+        <div class="modal-gift-placeholder" id="giftPlaceholder">🎁</div>
+        <h2 class="modal-gift-name" id="giftName">Подарок</h2>
+        <p class="modal-gift-type" id="giftType">Коллекционный подарок #<span id="giftId">00000</span></p>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <span class="modal-row-label">Владелец</span>
+          <span class="modal-row-value">
+            <span class="owner-telegram">
+              <svg class="telegram-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+              Telegram
+            </span>
+          </span>
+        </div>
+        <div class="modal-row">
+          <span class="modal-row-label">Модель</span>
+          <span class="modal-row-value" id="rowModel">—</span>
+        </div>
+        <div class="modal-row">
+          <span class="modal-row-label">Узор</span>
+          <span class="modal-row-value" id="rowPattern">—</span>
+        </div>
+        <div class="modal-row">
+          <span class="modal-row-label">Фон</span>
+          <span class="modal-row-value" id="rowBackground">—</span>
+        </div>
+        <div class="modal-row">
+          <span class="modal-row-label">Количество</span>
+          <span class="modal-row-value" id="rowQuantity">—</span>
+        </div>
+        <div class="modal-row">
+          <span class="modal-row-label">Ценность</span>
+          <span class="modal-row-value">
+            <span class="modal-value-stars" id="rowValue"></span>
+            <a href="#" class="modal-value-link" id="linkDetails">подробнее</a>
+          </span>
+        </div>
+        <button type="button" class="btn-ok" id="btnOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODELS = ['Gaslight 3%', 'Neon Pulse 5%', 'Arctic Frost 2%', 'Solar Flare 4%', 'Shadow Veil 1.5%', 'Crystal Wave 6%', 'Ember Glow 2.5%'];
+    const PATTERNS = ['Tribal Shield 0.5%', 'Dragon Scale 0.3%', 'Star Map 0.8%', 'Ocean Ripple 0.4%', 'Phoenix Feather 0.2%', 'Moon Phase 0.6%'];
+    const BACKGROUNDS = ['Sky Blue 1.2%', 'Midnight 0.9%', 'Sunset 1.5%', 'Forest 1%', 'Aurora 0.7%', 'Storm 1.1%'];
+    const GIFT_NAMES = ['Световой меч', 'Звёздный щит', 'Лунный кристалл', 'Огненная роза', 'Ледяная корона', 'Теневой клинок', 'Золотой ключ', 'Радужная сфера'];
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function randomId() { return String(10000 + Math.floor(Math.random() * 90000)); }
+    function starsByQuantity(quantityStr) {
+      const match = quantityStr.match(/(\d+)\s*из\s*(\d+)/);
+      if (!match) return '★★★★☆';
+      const current = parseInt(match[1], 10);
+      const total = parseInt(match[2], 10);
+      const ratio = total > 0 ? current / total : 0;
+      if (ratio >= 0.95 && total <= 100) return '★★★★★';
+      if (ratio >= 0.9) return '★★★★☆';
+      if (ratio >= 0.5) return '★★★☆☆';
+      if (ratio >= 0.2) return '★★☆☆☆';
+      return '★☆☆☆☆';
+    }
+
+    function fillModal() {
+      const quantityOptions = ['100 из 100', '10000 из 10000'];
+      const q = pick(quantityOptions);
+      const stars = starsByQuantity(q);
+      const giftId = randomId();
+      document.getElementById('giftName').textContent = pick(GIFT_NAMES);
+      document.getElementById('giftId').textContent = giftId;
+      document.getElementById('rowModel').textContent = pick(MODELS);
+      document.getElementById('rowPattern').textContent = pick(PATTERNS);
+      document.getElementById('rowBackground').textContent = pick(BACKGROUNDS);
+      document.getElementById('rowQuantity').textContent = q;
+      document.getElementById('rowValue').textContent = stars;
+    }
+
+    function renderBgGifts() {
+      const container = document.getElementById('bgGifts');
+      const count = 5 + Math.floor(Math.random() * 2);
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const q = pick(['100 из 100', '10000 из 10000']);
+        const starCount = Math.floor(Math.random() * 3) + 3;
+        const card = document.createElement('div');
+        card.className = 'bg-gift-card';
+        card.innerHTML =
+          '<span class="bg-gift-name">' + pick(GIFT_NAMES) + '</span>' +
+          '<span class="bg-gift-id">#' + randomId() + '</span>' +
+          '<span class="bg-gift-stars">' + '★'.repeat(starCount) + '☆'.repeat(5 - starCount) + '</span>';
+        container.appendChild(card);
+      }
+    }
+
+    document.getElementById('btnOk').onclick = function() {
+      fillModal();
+      renderBgGifts();
+    };
+    document.querySelector('.modal-close').onclick = function() {
+      fillModal();
+      renderBgGifts();
+    };
+
+    document.getElementById('linkDetails').addEventListener('click', function(e) { e.preventDefault(); });
+    fillModal();
+    renderBgGifts();
+  </script>
+</body>
+</html>

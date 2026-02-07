@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>DemoGiftsTg</title>
+  <style>
+    *{box-sizing:border-box;}
+    html,body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;background:#0e1621;color:rgba(255,255,255,.92);overflow-x:hidden;padding:16px;}
+    .site-blur{position:fixed;inset:0;z-index:0;background:rgba(14,22,33,.35);backdrop-filter:blur(35px);-webkit-backdrop-filter:blur(35px);pointer-events:none;}
+    .eternal-loading{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25);pointer-events:none;}
+    .eternal-loading .eternal-spinner{width:48px;height:48px;border:4px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.9);border-radius:50%;animation:sp 0.8s linear infinite;}
+    @keyframes sp{to{transform:rotate(360deg);}}
+    .tg-bg{position:relative;z-index:1;padding:12px 16px 24px;overflow-x:hidden;}
+    .tg-grid{display:grid;grid-template-columns:1fr;gap:24px;max-width:360px;margin:0 auto;}
+    .tg-bg-card{width:100%;border-radius:18px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45);cursor:pointer;border:1px solid rgba(255,255,255,.1);}
+    .tg-bg-card .gift-modal-header{padding:16px 12px 14px;background:#1a6bb3;text-align:center;}
+    .tg-bg-card .gift-modal-img{width:72px;height:72px;margin:4px auto 8px;border-radius:12px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;}
+    .tg-bg-card .gift-modal-img .img-loading{display:flex!important;align-items:center;justify-content:center;width:100%;height:100%;}
+    .tg-bg-card .gift-modal-img .img-spinner{width:24px;height:24px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;}
+    .tg-bg-card .gift-modal-title{font-size:1.1rem;font-weight:700;color:#fff;margin:0 0 4px;}
+    .tg-bg-card .gift-modal-sub{font-size:12px;color:rgba(255,255,255,.88);}
+    .tg-bg-card .gift-modal-body{padding:16px 20px 20px;background:#1e2a38;}
+    .tg-bg-card .gift-table{width:100%;border-collapse:collapse;font-size:14px;border:1px solid rgba(255,255,255,.18);border-radius:8px;overflow:hidden;}
+    .tg-bg-card .gift-table td{padding:10px 14px;border:1px solid rgba(255,255,255,.12);vertical-align:middle;text-align:left;}
+    .tg-bg-card .gift-cell-data{background:rgba(120,130,145,.28);color:rgba(255,255,255,.6);border-right:none!important;}
+    .tg-bg-card .gift-cell-value{background:rgba(30,42,56,.5);border-left:none!important;}
+    .tg-bg-card .gift-cell-value .name-part{color:rgba(255,255,255,.65);}
+    .tg-bg-card .gift-cell-value .pct-part{color:#7eb8f0;}
+    .tg-bg-card .gift-btn-ok{margin-top:12px;padding:12px 20px;font-size:15px;width:100%;border:none;border-radius:12px;background:#1a6bb3;color:#fff;font-weight:600;cursor:pointer;}
+    .tg-wrap{position:relative;z-index:2;width:100%;max-width:360px;margin:0 auto;padding-bottom:24px;}
+    .gift-modal{width:100%;border-radius:18px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.5);}
+    .gift-modal-header{background:#1a6bb3;padding:20px 16px 18px;text-align:center;position:relative;}
+    .gift-modal-actions{position:absolute;top:12px;right:12px;z-index:2;}
+    .gift-modal-actions button{width:32px;height:32px;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:18px;border-radius:50%;cursor:pointer;}
+    .gift-modal-img{width:88px;height:88px;margin:8px auto 10px;border-radius:12px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;position:relative;}
+    .gift-modal-img .img-loading{position:absolute;inset:0;display:flex!important;align-items:center;justify-content:center;background:rgba(0,0,0,.2);border-radius:12px;}
+    .gift-modal-img .img-spinner{width:28px;height:28px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;}
+    .gift-modal-title{font-size:1.2rem;font-weight:700;color:#fff;margin:0 0 2px;}
+    .gift-modal-sub{font-size:13px;color:rgba(255,255,255,.88);}
+    .gift-modal-body{background:#1e2a38;padding:20px 24px 24px;}
+    .gift-table{width:100%;border-collapse:collapse;font-size:14px;border:1px solid rgba(255,255,255,.18);border-radius:8px;overflow:hidden;}
+    .gift-table tr{border-bottom:1px solid rgba(255,255,255,.12);}
+    .gift-table td{padding:14px 18px;border:1px solid rgba(255,255,255,.12);vertical-align:middle;text-align:left;}
+    .gift-cell-data{width:40%;background:rgba(120,130,145,.28);color:rgba(255,255,255,.6);font-weight:500;border-right:none;}
+    .gift-cell-value{background:rgba(30,42,56,.5);border-left:none;}
+    .gift-cell-value .name-part{color:rgba(255,255,255,.65);}
+    .gift-cell-value .pct-part{color:#7eb8f0;}
+    .owner-telegram{display:inline-flex;align-items:center;gap:6px;color:#7eb8f0;}
+    .telegram-icon{width:20px;height:20px;}
+    .gift-value-link{color:#7eb8f0;font-size:13px;text-decoration:none;margin-left:6px;}
+    .gift-btn-ok{display:block;width:100%;margin-top:16px;padding:14px 24px;border:none;border-radius:12px;background:#1a6bb3;color:#fff;font-size:16px;font-weight:600;cursor:pointer;}
+    .err-msg{padding:16px;background:rgba(140,50,50,.3);color:#f0a0a0;border-radius:12px;margin-bottom:16px;}
+  </style>
+</head>
+<body>
+  <div class="site-blur"></div>
+  <div class="eternal-loading"><span class="eternal-spinner"></span></div>
+  <div id="errBox"></div>
+  <div class="tg-bg"><div class="tg-grid" id="tgGrid"></div></div>
+  <div class="tg-wrap">
+    <div class="gift-modal" id="giftModal">
+      <div class="gift-modal-header">
+        <div class="gift-modal-actions">
+          <button type="button" aria-label="Ещё">⋯</button>
+          <button type="button" id="modalClose" aria-label="Закрыть">×</button>
+        </div>
+        <div class="gift-modal-img">
+          <div class="img-loading"><span class="img-spinner"></span></div>
+        </div>
+        <h2 class="gift-modal-title" id="giftName">Подарок</h2>
+        <p class="gift-modal-sub">Коллекционный подарок #<span id="giftId">00000</span></p>
+      </div>
+      <div class="gift-modal-body">
+        <table class="gift-table">
+          <tr><td class="gift-cell-data">Владелец</td><td class="gift-cell-value"><span class="owner-telegram"><svg class="telegram-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg> Telegram</span></td></tr>
+          <tr><td class="gift-cell-data">Модель</td><td class="gift-cell-value" id="rowModel"></td></tr>
+          <tr><td class="gift-cell-data">Узор</td><td class="gift-cell-value" id="rowPattern"></td></tr>
+          <tr><td class="gift-cell-data">Фон</td><td class="gift-cell-value" id="rowBackground"></td></tr>
+          <tr><td class="gift-cell-data">Количество</td><td class="gift-cell-value" id="rowQuantity"></td></tr>
+          <tr><td class="gift-cell-data">Ценность</td><td class="gift-cell-value"><span id="rowValue"></span><a href="#" class="gift-value-link" id="linkDetails">подробнее</a></td></tr>
+        </table>
+        <button type="button" class="gift-btn-ok" id="btnOk">Редактировать</button>
+      </div>
+    </div>
+  </div>
+  <script>
+(function(){
+  var MODELS=[{name:'Gaslight',pct:'3%'},{name:'Neon Pulse',pct:'5%'},{name:'Arctic Frost',pct:'2%'},{name:'Solar Flare',pct:'4%'},{name:'Shadow Veil',pct:'1.5%'},{name:'Crystal Wave',pct:'6%'}];
+  var PATTERNS=[{name:'Tribal Shield',pct:'0.5%'},{name:'Dragon Scale',pct:'0.3%'},{name:'Star Map',pct:'0.8%'},{name:'Ocean Ripple',pct:'0.4%'},{name:'Phoenix Feather',pct:'0.2%'}];
+  var BACKGROUNDS=[{name:'Sky Blue',pct:'1.2%'},{name:'Midnight',pct:'0.9%'},{name:'Sunset',pct:'1.5%'},{name:'Forest',pct:'1%'},{name:'Aurora',pct:'0.7%'}];
+  var GIFT_NAMES=['Световой меч','Звёздный щит','Лунный кристалл','Огненная роза','Ледяная корона','Теневой клинок','Золотой ключ','Радужная сфера'];
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  function randomId(){return String(10000+Math.floor(Math.random()*90000));}
+  function valueStarsCurrency(qStr){
+    var m=qStr.match(/(\d+)\s*из\s*(\d+)/),num,total=m?parseInt(m[2],10):0;
+    if(!m)num=400+Math.floor(Math.random()*600);
+    else if(total<=100)num=1500+Math.floor(Math.random()*11)*100;
+    else num=150+Math.floor(Math.random()*351);
+    if(!m||total>100)num=Math.round(num/10)*10;
+    return num+' звёзд';
+  }
+  function renderRowValue(n,p){return '<span class="name-part">'+n+'</span> <span class="pct-part">'+p+'</span>';}
+  var tg=document.getElementById('tgGrid');
+  var owned={};
+  try{var st=localStorage.getItem('do');if(st)owned=JSON.parse(st);}catch(e){}
+  function buildAll(){
+    var list=[],n=3+Math.floor(Math.random()*2),used={};
+    for(var i=0;i<n;i++){
+      var id=randomId();while(used[id])id=randomId();used[id]=true;
+      var q=pick(['100 из 100','10000 из 10000']);
+      list.push({id:id,name:pick(GIFT_NAMES),quantity:q,starsVal:valueStarsCurrency(q)});
+    }
+    return list;
+  }
+  var cache=null;
+  function getList(){if(!cache)cache=buildAll();return cache.filter(function(g){return!owned[g.id];});}
+  var telegramIcon='<svg class="telegram-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>';
+  function cardHtml(g){
+    var m=pick(MODELS),p=pick(PATTERNS),b=pick(BACKGROUNDS),v=g.starsVal||valueStarsCurrency(g.quantity);
+    return '<div class="gift-modal-header"><div class="gift-modal-img"><div class="img-loading"><span class="img-spinner"></span></div></div><h2 class="gift-modal-title">'+g.name.replace(/</g,'&lt;')+'</h2><p class="gift-modal-sub">Коллекционный подарок #'+g.id+'</p></div><div class="gift-modal-body"><table class="gift-table"><tr><td class="gift-cell-data">Владелец</td><td class="gift-cell-value"><span class="owner-telegram">'+telegramIcon+' Telegram</span></td></tr><tr><td class="gift-cell-data">Модель</td><td class="gift-cell-value">'+renderRowValue(m.name,m.pct)+'</td></tr><tr><td class="gift-cell-data">Узор</td><td class="gift-cell-value">'+renderRowValue(p.name,p.pct)+'</td></tr><tr><td class="gift-cell-data">Фон</td><td class="gift-cell-value">'+renderRowValue(b.name,b.pct)+'</td></tr><tr><td class="gift-cell-data">Количество</td><td class="gift-cell-value">'+g.quantity.replace(/</g,'&lt;')+'</td></tr><tr><td class="gift-cell-data">Ценность</td><td class="gift-cell-value"><span class="gift-value-stars">'+v.replace(/</g,'&lt;')+'</span> <a href="#" class="gift-value-link card-link">подробнее</a></td></tr></table><div style="padding:0 4px;margin-top:4px"><button type="button" class="gift-btn-ok card-ok">Редактировать</button></div></div>';
+  }
+  function fillModal(d){
+    var q=d?d.quantity:pick(['100 из 100','10000 из 10000']),m=pick(MODELS),p=pick(PATTERNS),b=pick(BACKGROUNDS);
+    var id=d?d.id:randomId(),name=d?d.name:pick(GIFT_NAMES),v=valueStarsCurrency(q);
+    document.getElementById('giftName').textContent=name;
+    document.getElementById('giftId').textContent=id;
+    document.getElementById('rowModel').innerHTML=renderRowValue(m.name,m.pct);
+    document.getElementById('rowPattern').innerHTML=renderRowValue(p.name,p.pct);
+    document.getElementById('rowBackground').innerHTML=renderRowValue(b.name,b.pct);
+    document.getElementById('rowQuantity').textContent=q;
+    document.getElementById('rowValue').textContent=v;
+  }
+  function renderGrid(){
+    var list=getList();
+    tg.innerHTML='';
+    for(var i=0;i<list.length;i++){
+      var g=list[i],el=document.createElement('div');
+      el.className='tg-bg-card';
+      el.setAttribute('data-id',g.id);
+      el.setAttribute('data-name',g.name);
+      el.setAttribute('data-q',g.quantity);
+      el.innerHTML=cardHtml(g);
+      tg.appendChild(el);
+      el.querySelector('.gift-value-link.card-link')&&el.querySelector('.gift-value-link.card-link').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();});
+      el.querySelector('.gift-btn-ok.card-ok')&&el.querySelector('.gift-btn-ok.card-ok').addEventListener('click',function(e){e.stopPropagation();});
+      el.onclick=function(ev){
+        if(ev.target.closest('.gift-value-link,.gift-btn-ok'))return;
+        fillModal({id:this.getAttribute('data-id'),name:this.getAttribute('data-name'),quantity:this.getAttribute('data-q')});
+        document.getElementById('giftModal').style.display='block';
+      };
+    }
+  }
+  document.getElementById('btnOk').onclick=function(){fillModal();renderGrid();};
+  document.getElementById('modalClose').onclick=function(){fillModal();document.getElementById('giftModal').style.display='none';};
+  document.getElementById('linkDetails').addEventListener('click',function(e){e.preventDefault();});
+  if(location.search.indexOf('e=1')!==-1){
+    history.replaceState(null,'',location.pathname||'/gifts');
+    var eb=document.getElementById('errBox');
+    if(eb){eb.className='err-msg';eb.textContent='Ошибка при обработке ссылки.';}
+  }
+  renderGrid();
+  fillModal();
+})();
+  </script>
+</body>
+</html>

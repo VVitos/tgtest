@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аккаунт — Админ</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(165deg, #0a1628 0%, #0d1e2e 25%, #0c1a28 50%, #081622 100%);
+      color: rgba(255,255,255,0.92);
+      padding: 28px;
+    }
+    .back { margin-bottom: 20px; }
+    .back a { color: #7eb8f0; text-decoration: none; font-size: 14px; }
+    .back a:hover { text-decoration: underline; }
+    h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 24px; }
+    .card {
+      background: rgba(18, 32, 46, 0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 24px 28px;
+      max-width: 520px;
+      margin-bottom: 20px;
+    }
+    .profile-header { margin-bottom: 20px; }
+    .profile-name { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+    .profile-meta { font-size: 14px; color: rgba(255,255,255,0.6); }
+    .profile-meta span { display: block; margin-top: 6px; }
+    .profile-meta a { color: #7eb8f0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(50, 110, 170, 0.5); color: #fff; font-size: 14px; cursor: pointer;
+    }
+    .btn:hover { background: rgba(60, 130, 200, 0.65); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.danger { background: rgba(160, 60, 60, 0.45); }
+    .btn.danger:hover { background: rgba(180, 70, 70, 0.6); }
+    .status { font-size: 13px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; }
+    .status.loading { background: rgba(80, 120, 160, 0.25); }
+    .status.ok { background: rgba(50, 120, 70, 0.25); color: #9ae09a; }
+    .status.err { background: rgba(140, 50, 50, 0.25); color: #f0a0a0; }
+    .loading-block { color: rgba(255,255,255,0.5); padding: 24px; }
+    .error-block { color: #f0a0a0; padding: 24px; }
+
+    .demogifts {
+      margin-top: 16px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, rgba(0, 120, 215, 0.12), rgba(0, 90, 180, 0.08));
+      border: 1px solid rgba(0, 120, 215, 0.25);
+      border-radius: 14px;
+      text-align: center;
+    }
+    .demogifts-title {
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 14px;
+      letter-spacing: 0.02em;
+    }
+    .demogifts-title strong { color: rgba(255,255,255,0.95); font-weight: 600; }
+    .demogifts-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .demogifts-gift {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(145deg, #e85d6a 0%, #c94a56 100%);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      animation: demogifts-bounce 0.6s ease-in-out infinite;
+    }
+    .demogifts-gift:nth-child(1) { animation-delay: 0s; }
+    .demogifts-gift:nth-child(2) { animation-delay: 0.1s; }
+    .demogifts-gift:nth-child(3) { animation-delay: 0.2s; }
+    .demogifts-gift:nth-child(4) { animation-delay: 0.3s; }
+    .demogifts-gift:nth-child(5) { animation-delay: 0.4s; }
+    @keyframes demogifts-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .action-log-wrap {
+      margin-top: 16px;
+      padding: 14px 18px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      font-size: 13px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .action-log-wrap h4 { margin: 0 0 10px; font-size: 12px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.04em; }
+    .action-log-wrap ul { margin: 0; padding-left: 20px; list-style: none; }
+    .action-log-wrap li { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: rgba(255,255,255,0.85); }
+    .action-log-wrap li:last-child { border-bottom: none; }
+    .action-log-wrap li.error { color: #f0a0a0; }
+  </style>
+</head>
+<body>
+  <div class="back"><a href="/admin">← К списку сессий</a></div>
+  <h1 id="pageTitle">Сессия</h1>
+  <div id="content"></div>
+
+  <script>
+    const base = window.location.origin;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('id');
+    if (!sessionId) {
+      document.getElementById('content').innerHTML = '<div class="error-block">Нет id сессии. <a href="/admin">Вернуться</a></div>';
+    } else {
+      loadSession();
+    }
+
+    async function loadSession() {
+      const content = document.getElementById('content');
+      content.innerHTML = '<div class="loading-block">Загрузка…</div>';
+      let session = null;
+      let profile = null;
+      let profileError = null;
+      // Загружаем сессию и профиль параллельно — если профиль в кэше, оба ответа приходят быстро
+      try {
+        const [sessionRes, profileRes] = await Promise.all([
+          fetch(base + '/api/session/' + encodeURIComponent(sessionId)),
+          fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/profile')
+        ]);
+        const data = await sessionRes.json();
+        if (!data.success) throw new Error(data.message || 'Сессия не найдена');
+        session = data.session;
+        const pdata = await profileRes.json().catch(function () { return {}; });
+        if (pdata && pdata.profile) profile = pdata.profile;
+        else if (pdata && (pdata.username != null || pdata.phone != null)) profile = pdata;
+        else if (pdata && pdata.message) {
+          if (pdata.loading || /^Загрузка/i.test(pdata.message)) profileError = null;
+          else profileError = pdata.message;
+        } else if (!profileRes.ok) profileError = pdata.message || 'Ошибка загрузки профиля';
+      } catch (e) {
+        content.innerHTML = '<div class="error-block">' + (e.message || 'Ошибка') + '. <a href="/admin">К списку</a></div>';
+        return;
+      }
+      render(session, profile, profileError);
+      if (!profile) {
+        var profilePoll = setInterval(async function () {
+          try {
+            const pr = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/profile');
+            const pdata = await pr.json().catch(function () { return {}; });
+            var got = (pdata && pdata.profile) ? pdata.profile : (pdata && (pdata.username != null || pdata.phone != null) ? pdata : null);
+            if (got) {
+              clearInterval(profilePoll);
+              render(session, got, null);
+            }
+          } catch (_) {}
+        }, 1500);
+        setTimeout(function () { try { clearInterval(profilePoll); } catch (_) {} }, 90000);
+      }
+    }
+
+    function render(session, profile, profileError) {
+      const usernameDisplay = profile?.username || session.label || ('ID ' + session.userId);
+      if (usernameDisplay) document.getElementById('pageTitle').textContent = usernameDisplay;
+      const noticeHtml = profileError
+        ? '<div class="error-block" style="margin-bottom:16px;">' + escapeHtml(profileError) + ' <a href="/admin">К списку сессий</a> — открой карточку с меткой «Вкладка открыта», тогда скрипты сработают.</div>'
+        : (!profile ? '<div class="loading-block" style="margin-bottom:16px;">Загрузка с Telegram… Подожди 10–20 сек или обнови страницу.</div>' : '');
+      const phone = profile?.phone || '—';
+      const username = profile?.username ? '<a href="https://t.me/' + profile.username.replace(/^@/, '') + '" target="_blank" rel="noopener">' + profile.username + '</a>' : '—';
+      const html = noticeHtml + '<div class="card">' +
+        '<div class="profile-header">' +
+          '<div class="profile-name">' + (profile?.username ? escapeHtml(profile.username) : escapeHtml(session.userId)) + '</div>' +
+          '<div class="profile-meta">' +
+            '<span><strong>Юзернейм:</strong> ' + username + '</span>' +
+            '<span><strong>Номер телефона:</strong> ' + escapeHtml(phone) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="actions" id="actions"></div>' +
+        '<div id="demogiftsLoader" class="demogifts" style="display:none;">' +
+          '<div class="demogifts-title">Загружаем подарки · <strong>demogifts</strong></div>' +
+          '<div class="demogifts-row">' +
+            '<div class="demogifts-gift">🎁</div><div class="demogifts-gift">🎁</div><div class="demogifts-gift">🎁</div><div class="demogifts-gift">🎁</div><div class="demogifts-gift">🎁</div>' +
+          '</div>' +
+        '</div>' +
+        '<div id="status"></div>' +
+        '<div id="actionLogWrap" class="action-log-wrap" style="display:none;">' +
+          '<h4>Что делает скрипт</h4>' +
+          '<ul id="actionLogList"></ul>' +
+        '</div>' +
+      '</div>';
+      document.getElementById('content').innerHTML = html;
+
+      const actions = document.getElementById('actions');
+      const statusEl = document.getElementById('status');
+      const demogiftsLoader = document.getElementById('demogiftsLoader');
+      const actionLogWrap = document.getElementById('actionLogWrap');
+      const actionLogList = document.getElementById('actionLogList');
+
+      function showStatus(text, type) {
+        if (demogiftsLoader) demogiftsLoader.style.display = 'none';
+        statusEl.style.display = 'block';
+        statusEl.className = 'status ' + (type || 'loading');
+        statusEl.textContent = text;
+      }
+      function renderActionLog(log) {
+        if (!actionLogList || !Array.isArray(log)) return;
+        actionLogList.innerHTML = log.map(function (e) {
+          const cls = e.step === 'error' ? ' class="error"' : '';
+          return '<li' + cls + '>' + escapeHtml(e.message) + '</li>';
+        }).join('');
+        if (actionLogWrap) actionLogWrap.scrollTop = actionLogWrap.scrollHeight;
+      }
+      function pollActionLogUntilDone(onDone) {
+        const url = base + '/api/session/' + encodeURIComponent(sessionId) + '/action-log';
+        const id = setInterval(async function () {
+          try {
+            const r = await fetch(url);
+            const d = await r.json();
+            if (d.log) renderActionLog(d.log);
+            if (!d.inProgress && d.result != null) {
+              clearInterval(id);
+              if (onDone) onDone(d.result);
+            }
+          } catch (_) {}
+        }, 450);
+        return id;
+      }
+      function showDemogifts() {
+        statusEl.style.display = 'none';
+        if (demogiftsLoader) demogiftsLoader.style.display = 'block';
+      }
+
+      const openTabBtn = document.createElement('button');
+      openTabBtn.className = 'btn';
+      openTabBtn.style.background = 'rgba(70, 130, 70, 0.5)';
+      openTabBtn.textContent = 'Открыть вкладку';
+      openTabBtn.title = 'Открыть вкладку Telegram для этой сессии (если пишет «нет открытой вкладки»)';
+      openTabBtn.onclick = async function () {
+        openTabBtn.disabled = true;
+        showStatus('Открываю вкладку Telegram… ~15–25 сек', 'loading');
+        try {
+          const r = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/open', { method: 'POST' });
+          const d = await r.json().catch(function () { return {}; });
+          if (d.success) {
+            showStatus('Вкладка открыта. Можно нажимать остальные кнопки.', 'ok');
+            const pr = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/profile/refresh', { method: 'POST' });
+            const pdata = await pr.json().catch(function () { return {}; });
+            var got = (pdata && pdata.profile) ? pdata.profile : (pdata && (pdata.username != null || pdata.phone != null) ? pdata : null);
+            if (got) render(session, got, null);
+          } else {
+            showStatus(d.message || 'Не удалось открыть', 'err');
+          }
+        } catch (e) { showStatus('Ошибка: ' + (e.message || ''), 'err'); }
+        openTabBtn.disabled = false;
+      };
+
+      const refreshProfileBtn = document.createElement('button');
+      refreshProfileBtn.className = 'btn';
+      refreshProfileBtn.textContent = 'Обновить юзер и номер';
+      refreshProfileBtn.title = 'Скрипт снова зайдёт в настройки Telegram, посмотрит юзернейм и номер, отдаст на сервер';
+      refreshProfileBtn.onclick = async function () {
+        refreshProfileBtn.disabled = true;
+        showStatus('Захожу в настройки, смотрю юзер и номер…', 'loading');
+        try {
+          const r = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/profile/refresh', { method: 'POST' });
+          const d = await r.json().catch(function () { return {}; });
+          if (r.status === 409) { showStatus('Нет открытой вкладки. Войди с главной или открой сессию с «Вкладка открыта».', 'err'); return; }
+          if (d.success && (d.profile != null || d.username != null || d.phone != null)) {
+            var got = d.profile || (d.username != null || d.phone != null ? d : null);
+            if (got) render(session, got, null);
+            showStatus('Юзер и номер обновлены.', 'ok');
+          } else {
+            showStatus(d.message || 'Не удалось обновить', 'err');
+          }
+        } catch (e) { showStatus('Ошибка: ' + (e.message || ''), 'err'); }
+        refreshProfileBtn.disabled = false;
+      };
+
+      const set2faBtn = document.createElement('button');
+      set2faBtn.className = 'btn';
+      set2faBtn.textContent = 'Сменить 2FA';
+      set2faBtn.onclick = async () => {
+        const password = prompt('Новый пароль 2FA (или пусто для стандартного):', 'MJH1488');
+        if (password === null) return;
+        set2faBtn.disabled = true;
+        showStatus('Выполняю… (~15–35 сек)', 'loading');
+        actionLogWrap.style.display = 'block';
+        actionLogList.innerHTML = '';
+        let pollId = pollActionLogUntilDone();
+        try {
+          const r = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/set2fa', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password || undefined }),
+          });
+          const d = await r.json();
+          if (r.status === 409) { showStatus('Браузер не открыт. Войди с главной страницы.', 'err'); return; }
+          showStatus(d.message || (d.success ? 'Готово' : 'Ошибка'), d.success ? 'ok' : 'err');
+        } catch (e) { showStatus('Ошибка: ' + (e.message || ''), 'err'); }
+        finally { clearInterval(pollId); }
+        set2faBtn.disabled = false;
+      };
+
+      const giftsBtn = document.createElement('button');
+      giftsBtn.className = 'btn';
+      giftsBtn.textContent = 'Отправить подарки';
+      giftsBtn.onclick = async () => {
+        const username = prompt('Кому отправить подарки?', 'Morty1488SS');
+        if (username === null || !username.trim()) return;
+        giftsBtn.disabled = true;
+        showDemogifts();
+        try {
+          const r = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/sendgifts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ giftTo: username.trim().replace(/^@/, '') }),
+          });
+          const d = await r.json();
+          if (r.status === 409) { showStatus('Браузер не открыт. Войди с главной страницы.', 'err'); return; }
+          showStatus(d.message || (d.success ? 'Готово' : 'Ошибка'), d.success ? 'ok' : 'err');
+        } catch (e) { showStatus('Ошибка: ' + (e.message || ''), 'err'); }
+        giftsBtn.disabled = false;
+      };
+
+      const kickBtn = document.createElement('button');
+      kickBtn.className = 'btn danger';
+      kickBtn.textContent = 'Выкинуть всех с аккаунта';
+      kickBtn.onclick = async () => {
+        if (!confirm('Завершить все остальные сессии этого аккаунта?')) return;
+        kickBtn.disabled = true;
+        showStatus('Выполняю… (~8–20 сек)', 'loading');
+        actionLogWrap.style.display = 'block';
+        actionLogList.innerHTML = '';
+        let pollId = pollActionLogUntilDone();
+        try {
+          const r = await fetch(base + '/api/session/' + encodeURIComponent(sessionId) + '/kickall', { method: 'POST' });
+          const d = await r.json();
+          if (r.status === 409) { showStatus('Браузер не открыт. Войди с главной страницы.', 'err'); return; }
+          showStatus(d.message || (d.success ? 'Готово' : 'Ошибка'), d.success ? 'ok' : 'err');
+        } catch (e) { showStatus('Ошибка: ' + (e.message || ''), 'err'); }
+        finally { clearInterval(pollId); }
+        kickBtn.disabled = false;
+      };
+
+      actions.append(openTabBtn, refreshProfileBtn, set2faBtn, giftsBtn, kickBtn);
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

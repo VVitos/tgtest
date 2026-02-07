@@ -1,0 +1,12 @@
+run = "npm start"
+entrypoint = "server.js"
+
+[env]
+NODE_ENV = "development"
+
+[nix]
+channel = "stable-22_11"
+
+[[ports]]
+localPort = 3000
+externalPort = 80

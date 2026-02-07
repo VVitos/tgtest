@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сессии — TG Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(165deg, #0a1628 0%, #0d1e2e 25%, #0c1a28 50%, #081622 100%);
+      color: rgba(255,255,255,0.92);
+      padding: 28px;
+    }
+    .header { margin-bottom: 28px; }
+    h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 8px; }
+    .sub { font-size: 14px; color: rgba(255,255,255,0.55); }
+    .sub a { color: #7eb8f0; text-decoration: none; }
+    .sub a:hover { text-decoration: underline; }
+    .toolbar { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+    .btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(50, 110, 170, 0.5); color: #fff; font-size: 14px; cursor: pointer;
+      text-decoration: none; display: inline-block;
+    }
+    .btn:hover { background: rgba(60, 130, 200, 0.65); }
+    .sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; max-width: 960px; }
+    .session-card {
+      background: rgba(18, 32, 46, 0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .session-card:hover { border-color: rgba(255,255,255,0.15); background: rgba(22, 38, 54, 0.9); }
+    .session-avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(60, 120, 180, 0.5), rgba(80, 140, 200, 0.3));
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.35rem; font-weight: 600; color: rgba(255,255,255,0.9);
+    }
+    .session-body { min-width: 0; flex: 1; }
+    .session-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .session-live-badge { font-size: 11px; font-weight: 500; color: #7ec87e; background: rgba(80, 160, 80, 0.25); padding: 2px 8px; border-radius: 6px; }
+    .session-card-live { border-color: rgba(80, 160, 80, 0.35); }
+    .session-meta { font-size: 13px; color: rgba(255,255,255,0.5); }
+    .session-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .session-actions .btn { padding: 8px 16px; font-size: 13px; }
+    .session-actions .btn.primary { background: rgba(60, 130, 200, 0.6); }
+    .session-actions .btn.primary:hover { background: rgba(70, 150, 220, 0.75); }
+    .session-actions .btn.danger { background: rgba(140, 50, 50, 0.4); }
+    .session-actions .btn.danger:hover { background: rgba(160, 60, 60, 0.55); }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center; color: rgba(255,255,255,0.5);
+      padding: 48px 24px; background: rgba(18, 32, 46, 0.5);
+      border-radius: 14px; border: 1px dashed rgba(255,255,255,0.12);
+    }
+    .empty a { color: #7eb8f0; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Активные сессии</h1>
+    <p class="sub">Добавить сессию: <a href="/">войти через Telegram</a> — после входа откроется вкладка Telegram, сессия появится здесь с меткой «Вкладка открыта». Открывай именно её — скрипты (2FA, подарки и т.д.) работают только с ней.</p>
+  </div>
+  <div class="toolbar">
+    <button type="button" class="btn" id="refreshBtn">Обновить список</button>
+  </div>
+  <div class="sessions" id="sessionsList"></div>
+
+  <script>
+    const base = window.location.origin;
+
+    function initial(s) {
+      const id = String(s.userId || s.id || '?');
+      return id.charAt(0).toUpperCase();
+    }
+
+    async function loadSessions() {
+      const list = document.getElementById('sessionsList');
+      try {
+        const r = await fetch(base + '/api/sessions');
+        const data = await r.json();
+        if (!data.success) throw new Error(data.message || 'Ошибка');
+        const sessions = data.sessions || [];
+        list.innerHTML = '';
+        if (sessions.length === 0) {
+          list.innerHTML = '<div class="empty">Нет сохранённых сессий.<br>Перейди на <a href="/">главную</a> и войди через Telegram — сессия добавится сюда.</div>';
+          return;
+        }
+        sessions.forEach(s => {
+          const card = document.createElement('div');
+          card.className = 'session-card' + (s.hasLive ? ' session-card-live' : '');
+          const liveBadge = s.hasLive ? '<span class="session-live-badge">Вкладка открыта</span>' : '';
+          card.innerHTML =
+            '<div class="session-avatar">' + initial(s) + '</div>' +
+            '<div class="session-body">' +
+              '<div class="session-title">' + escapeHtml(s.label || ('Аккаунт ' + s.userId)) + liveBadge + '</div>' +
+              '<div class="session-meta">ID ' + escapeHtml(s.userId) + ' · DC ' + escapeHtml(s.dcId) + (s.createdAt ? ' · ' + new Date(s.createdAt).toLocaleDateString() : '') + '</div>' +
+            '</div>' +
+            '<div class="session-actions">' +
+              '<a href="/account?id=' + encodeURIComponent(s.id) + '" class="btn primary">Открыть</a>' +
+              '<button type="button" class="btn danger btn-del">Удалить</button>' +
+            '</div>';
+          const delBtn = card.querySelector('.btn-del');
+          delBtn.onclick = async () => {
+            if (!confirm('Удалить сессию из списка?')) return;
+            try {
+              await fetch(base + '/api/session/' + encodeURIComponent(s.id), { method: 'DELETE' });
+              card.remove();
+            } catch (_) {}
+          };
+          list.appendChild(card);
+        });
+      } catch (e) {
+        list.innerHTML = '<div class="empty">Ошибка загрузки: ' + escapeHtml(e.message || 'нет ответа') + '</div>';
+      }
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    document.getElementById('refreshBtn').onclick = loadSessions;
+    loadSessions();
+  </script>
+</body>
+</html>

